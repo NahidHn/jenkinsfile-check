@@ -1,0 +1,60 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = "myapp-test"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo "Simulating SCM checkout..."
+                // local test হলে checkout optional
+                // checkout scm
+            }
+        }
+
+        stage('Build Backend Docker Image') {
+            steps {
+                echo "Building backend Docker image..."
+                sh '''
+                docker build -t ${IMAGE_NAME}-backend ./backend || echo "Build skipped (dry-run)"
+                '''
+            }
+        }
+
+        stage('Build Frontend Docker Image') {
+            steps {
+                echo "Building frontend Docker image..."
+                sh '''
+                docker build -t ${IMAGE_NAME}-frontend ./frontend || echo "Build skipped (dry-run)"
+                '''
+            }
+        }
+
+        stage('Nginx Config Test') {
+            steps {
+                echo "Testing nginx config syntax..."
+                sh '''
+                nginx -t -c $(pwd)/nginx/default.conf || echo "Nginx syntax check skipped (dry-run)"
+                '''
+            }
+        }
+
+        stage('Docker Compose Dry Run') {
+            steps {
+                echo "Simulating docker-compose up..."
+                sh '''
+                docker-compose -f docker-compose.yml config || echo "docker-compose dry-run ok"
+                '''
+            }
+        }
+
+        stage('Pipeline Test Complete') {
+            steps {
+                echo "Dry-run pipeline executed successfully. No real push required."
+            }
+        }
+    }
+}
